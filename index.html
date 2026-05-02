@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>AI恋人</title>
+  <style>
+    :root {
+      --bg-image: none;
+      --bg-color: #f0ebe3;
+      --bg-overlay: rgba(240, 235, 227, 0.92);
+      --accent: #e8917e;
+      --accent2: #d4a08a;
+      --text: #3d2c2c;
+      --sub: #8b7b7b;
+      --bubble-ai: rgba(255, 255, 255, 0.85);
+      --bubble-user: #e8917e;
+      --border: rgba(0, 0, 0, 0.06);
+      --card: rgba(255, 255, 255, 0.75);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+      --font: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #d5cdc5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font);
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 430px;
+      height: 100vh;
+      height: 100dvh;
+      background-color: var(--bg-color);
+      background-image: var(--bg-image);
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 431px) {
+      .phone {
+        height: 850px;
+        max-height: 95vh;
+        max-height: 95dvh;
+        border-radius: 36px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      }
+      body {
+        padding: 10px;
+      }
+    }
+
+    /* 背景覆盖层 */
+    .bg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-overlay);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .phone-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .island {
+      width: 90px;
+      height: 26px;
+      background: rgba(0, 0, 0, 0.8);
+      border-radius: 16px;
+      margin: 6px auto 0;
+      flex-shrink: 0;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 20px 6px;
+      color: var(--text);
+      font-size: 11px;
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+
+    .pages-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .page {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      padding: 0 16px 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      -webkit-overflow-scrolling: touch;
+      background: transparent;
+    }
+    .page.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .page::-webkit-scrollbar {
+      width: 0;
+    }
+
+    /* 页头 */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0 6px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: transparent;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+    .page-header .back {
+      color: var(--accent);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 2px 8px;
+      font-weight: 300;
+      background: none;
+      border: none;
+    }
+    .page-header .title {
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .page-header .action {
+      color: var(--accent);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      backdrop-filter: blur(5px);
+    }
+
+    /* 首页 */
+    .home-center {
+      text-align: center;
+      padding: 16px 0 4px;
+    }
+    .home-date {
+      color: var(--sub);
+      font-size: 12px;
+    }
+    .home-time {
+      color: var(--text);
+      font-size: 50px;
+      font-weight: 200;
+      letter-spacing: 3px;
+      line-height: 1;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+    }
+    .home-quote {
+      color: var(--accent2);
+      font-size: 11px;
+      margin: 4px 0 16px;
+      font-style: italic;
+      opacity: 0.8;
+    }
+
+    /* App图标网格 - 无边框，像手机桌面 */
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 0 4px 16px;
+      padding: 0 8px;
+    }
+    .app-item {
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+    .app-item:active {
+      transform: scale(0.85);
+      opacity: 0.7;
+    }
+    .app-item .app-icon-img {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    .app-item .app-label {
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 500;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+    }
+    .app-badge {
+      background: #ff3b30;
+      color: #fff;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      position: absolute;
+      top: -4px;
+      right: -4px;
+    }
+
+    /* 聊天 */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 150px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .bubble {
+      max-width: 80%;
+      padding: 9px 12px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      word-break: break-word;
+      animation: fadeUp 0.25s ease;
+    }
+    .bubble.ai {
+      background: var(--bubble-ai);
+      color: var(--text);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+      backdrop-filter: blur(4px);
+    }
+    .bubble.user {
+      background: var(--bubble-user);
+      color: #fff;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble .time {
+      font-size: 9px;
+      opacity: 0.5;
+      display: block;
+      text-align: right;
+      margin-top: 2px;
+    }
+    .typing-dots {
+      align-self: flex-start;
+      background: var(--bubble-ai);
+      padding: 8px 12px;
+      border-radius: 14px;
+      display: flex;
+      gap: 4px;
+    }
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      background: #b0a090;
+      border-radius: 50%;
+      animation: dotPulse 1.4s infinite;
+    }
+    .typing-dots span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    .typing-dots span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    .chat-input-area {
+      display: flex;
+      gap: 8px;
+      padding: 8px 0;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .chat-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      backdrop-filter: blur(5px);
+      -webkit-appearance: none;
+    }
+    .chat-input:focus {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.9);
+    }
+    .send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* 通用 */
+    .section-title {
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 600;
+      margin: 14px 0 8px;
+    }
+    .list-item {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 6px;
+      color: var(--text);
+      font-size: 13px;
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--border);
+    }
+
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .settings-row input,
+    .settings-row select {
+      background: rgba(255, 255, 255, 0.6);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      outline: none;
+      -webkit-appearance: none;
+      backdrop-filter: blur(4px);
+    }
+    .settings-row input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      border: none;
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 12px;
+      margin: 2px;
+      transition: 0.15s;
+      backdrop-filter: blur(4px);
+    }
+    .btn:active {
+      transform: scale(0.95);
+      opacity: 0.8;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: var(--accent2);
+      color: #fff;
+    }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.4);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: #d4655a;
+      color: #fff;
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 10px;
+    }
+
+    /* 角色卡片 */
+    .char-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      margin: 6px 0;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      backdrop-filter: blur(4px);
+      transition: 0.15s;
+      position: relative;
+    }
+    .char-card.active-char {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(232, 145, 126, 0.2);
+    }
+    .char-card .char-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-right: 10px;
+      vertical-align: middle;
+    }
+
+    .hint {
+      background: rgba(253, 246, 232, 0.7);
+      border: 1px solid rgba(232, 213, 160, 0.5);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 4px 0;
+      font-size: 10px;
+      color: #8b6914;
+      line-height: 1.4;
+      backdrop-filter: blur(4px);
+    }
+
+    .url-fix {
+      background: rgba(255, 243, 205, 0.7);
+      border: 1px solid rgba(255, 193, 7, 0.5);
+      border-radius: 8px;
+      padding: 6px 8px;
+      margin: 4px 0;
+      font-size: 10px;
+      color: #856404;
+      display: none;
+      backdrop-filter: blur(4px);
+    }
+    .url-fix.show {
+      display: block;
+    }
+
+    .preset-card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin: 3px 0;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      backdrop-filter: blur(4px);
+    }
+    .preset-card.active-preset {
+      border-color: var(--accent);
+    }
+
+    /* iOS风格弹窗 */
+    .alert-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.2s ease;
+    }
+    .alert-box {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 14px;
+      width: 280px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      animation: scaleIn 0.25s ease;
+    }
+    .alert-header {
+      text-align: center;
+      padding: 20px 16px 8px;
+    }
+    .alert-icon {
+      font-size: 40px;
+      margin-bottom: 8px;
+    }
+    .alert-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #1c1c1e;
+    }
+    .alert-message {
+      font-size: 13px;
+      color: #3a3a3c;
+      padding: 4px 16px 16px;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .alert-btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-top: 1px solid rgba(0, 0, 0, 0.1);
+      background: none;
+      color: #007aff;
+      font-size: 17px;
+      cursor: pointer;
+      font-weight: 500;
+      text-align: center;
+    }
+    .alert-btn:active {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .toast {
+      position: absolute;
+      top: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(60, 40, 40, 0.9);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 16px;
+      font-weight: 500;
+      font-size: 12px;
+      z-index: 200;
+      pointer-events: none;
+      white-space: nowrap;
+      backdrop-filter: blur(10px);
+      animation: fadeUp 0.3s ease;
+    }
+
+    .bottom-nav {
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 2px;
+      padding-bottom: calc(6px + var(--safe-bottom));
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      color: #999;
+      font-size: 9px;
+      cursor: pointer;
+      padding: 2px 8px;
+      border-radius: 8px;
+      transition: 0.15s;
+    }
+    .nav-item.active {
+      color: var(--accent);
+    }
+    .nav-item .nav-icon {
+      font-size: 20px;
+    }
+
+    /* 壁纸选择 */
+    .wallpaper-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .wallpaper-option {
+      height: 60px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: 0.15s;
+      background-size: cover;
+      background-position: center;
+    }
+    .wallpaper-option.active-wall {
+      border-color: var(--accent);
+    }
+    .wallpaper-option:active {
+      transform: scale(0.95);
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+    @keyframes scaleIn {
+      from {
+        transform: scale(0.8);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+    @keyframes dotPulse {
+      0%,
+      60%,
+      100% {
+        opacity: 0.3;
+      }
+      30% {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone" id="phone">
+    <div class="bg-overlay" id="bgOverlay"></div>
+    <div class="phone-content">
+      <div class="island"></div>
+      <div class="status-bar"><span id="statusTime">11:11</span><span id="pushStatus" style="color:#5a9e6f;font-size:10px;"></span></div>
+
+      <div class="pages-container">
+        <!-- ====== 首页 ====== -->
+        <div class="page active" id="page-home">
+          <div class="home-center">
+            <div class="home-date" id="homeDate"></div>
+            <div class="home-time" id="homeTime"></div>
+            <div class="home-quote">Only one 愛る</div>
+          </div>
+          <div class="app-grid">
+            <div class="app-item" onclick="switchPage('chat')" style="position:relative;">
+              <div class="app-icon-img" style="background:linear-gradient(135deg,#4fc3f7,#29b6f6);">💬</div>
+              <span class="app-label">Chat</span>
+            </div>
+            <div class="app-item" onclick="switchPage('sms')">
+              <div class="app-icon-img" style="background:linear-gradient(135deg,#81c784,#66bb6a);">💌</div>
+              <span class="app-label">短信</span>
+            </div>
+            <div class="app-item" onclick="switchPage('role')">
+              <div class="app-icon-img" style="background:linear-gradient(135deg,#ce93d8,#ab47bc);">🎭</div>
+              <span class="app-label">角色</span>
+            </div>
+            <div class="app-item" onclick="switchPage('diary')">
+              <div class="app-icon-img" style="background:linear-gradient(135deg,#90a4ae,#78909c);">📓</div>
+              <span class="app-label">日记</span>
+            </div>
+            <div class="app-item" onclick="switchPage('memory')" style="position:relative;">
+              <div class="app-icon-img" style="background:linear-gradient(135deg,#ffb74d,#ffa726);">🧠</div>
+              <span class="app-label">记忆<span class="app-badge" id="memBadge">0</span></span>
+            </div>
+            <div class="app-item" onclick="switchPage('settings')">
+              <div class="app-icon-img" style="background:linear-gradient(135deg,#bdbdbd,#9e9e9e);">⚙️</div>
+              <span class="app-label">设置</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ====== Chat ====== -->
+        <div class="page" id="page-chat" style="display:flex;flex-direction:column;">
+          <div class="page-header">
+            <button class="back" onclick="switchPage('home')">‹</button>
+            <span class="title">💬 Chat</span>
+            <button class="action" onclick="manualSummarize()">📝 总结</button>
+          </div>
+          <div class="chat-messages" id="chatMessages"><div class="bubble ai">嗨～我是<span id="chatLoverName">小暖</span> 💕<span class="time">--:--</span></div></div>
+          <div class="chat-input-area"><input type="text" class="chat-input" id="chatInput" placeholder="说点什么..." autocomplete="off" enterkeyhint="send"><button class="send-btn" id="sendBtn">➤</button></div>
+        </div>
+
+        <!-- ====== 短信 ====== -->
+        <div class="page" id="page-sms">
+          <div class="page-header"><button class="back" onclick="switchPage('home')">‹</button><span class="title">💌 短信</span></div>
+          <div class="section-title">历史消息</div><div id="smsList"></div>
+        </div>
+
+        <!-- ====== 角色 ====== -->
+        <div class="page" id="page-role">
+          <div class="page-header"><button class="back" onclick="switchPage('home')">‹</button><span class="title">🎭 角色</span><button class="action" onclick="showAddCharForm()">➕ 添加</button></div>
+          <div class="section-title">我的角色</div>
+          <div id="charList"></div>
+          <!-- 编辑/添加表单 -->
+          <div id="charForm" style="display:none;">
+            <div class="section-title" id="charFormTitle">添加角色</div>
+            <div class="settings-row"><span>名字</span><input type="text" id="charName" value=""></div>
+            <div class="settings-row"><span>性格</span><input type="text" id="charPersonality" value="温柔体贴"></div>
+            <div class="settings-row"><span>称呼你</span><input type="text" id="charNickname" value="宝贝"></div>
+            <div class="settings-row"><span>说话风格</span><input type="text" id="charStyle" value="温暖甜蜜"></div>
+            <div class="settings-row"><span>背景</span><input type="text" id="charDescription" value="来自平行世界的守护者"></div>
+            <div class="settings-row"><span>头像</span><input type="text" id="charAvatar" value="💕" placeholder="emoji"></div>
+            <button class="btn btn-primary" onclick="saveCharForm()">💾 保存</button>
+            <button class="btn btn-outline" onclick="hideCharForm()">取消</button>
+            <input type="hidden" id="charEditId" value="">
+          </div>
+        </div>
+
+        <!-- ====== 日记 ====== -->
+        <div class="page" id="page-diary">
+          <div class="page-header"><button class="back" onclick="switchPage('home')">‹</button><span class="title">📓 平行日记</span></div>
+          <div class="section-title">重要时刻</div><div id="diaryContent"></div>
+        </div>
+
+        <!-- ====== 记忆库 ====== -->
+        <div class="page" id="page-memory">
+          <div class="page-header"><button class="back" onclick="switchPage('home')">‹</button><span class="title">🧠 记忆库</span></div>
+          <div class="hint" style="margin-top:8px;">📊 对话：<strong id="memTotal">0</strong> 条 · 梗概：<strong id="memSummaryCount">0</strong> 个</div>
+          <div class="section-title">📖 故事梗概</div><div id="memSummaries"></div>
+          <div class="section-title">💡 重要片段</div><div id="memImportant"></div>
+          <div style="display:flex;gap:4px;margin-top:8px;"><button class="btn btn-danger btn-sm" onclick="clearMemories()">🗑️</button><button class="btn btn-outline btn-sm" onclick="exportMemories()">📤</button><button class="btn btn-outline btn-sm" onclick="importMemoriesPrompt()">📥</button></div>
+        </div>
+
+        <!-- ====== 设置 ====== -->
+        <div class="page" id="page-settings">
+          <div class="page-header"><button class="back" onclick="switchPage('home')">‹</button><span class="title">⚙️ 设置</span></div>
+
+          <div class="section-title">🎨 外观美化</div>
+          <div class="settings-row"><span>背景壁纸</span></div>
+          <div class="wallpaper-grid" id="wallpaperGrid"></div>
+          <div class="settings-row"><span>背景不透明度</span><input type="range" id="bgOpacity" min="50" max="98" value="92" style="width:120px;" oninput="updateBgOverlay()"></div>
+          <div class="settings-row"><span>主题色</span><input type="color" id="accentColor" value="#e8917e" onchange="updateAccent()"></div>
+          <div class="settings-row"><span>字体</span><select id="fontSelect" onchange="updateFont()"><option value="default">系统默认</option><option value="serif">衬线体</option><option value="mono">等宽体</option><option value="rounded">圆体</option></select></div>
+          <button class="btn btn-primary btn-sm" onclick="saveAppearance()">💾 保存外观</button>
+
+          <div class="section-title">🔌 API 预设</div>
+          <div id="presetList"></div>
+          <button class="btn btn-primary btn-sm" onclick="addPreset()">➕ 新建</button>
+          <button class="btn btn-outline btn-sm" onclick="fetchModels()">📋 获取模型</button>
+          <div class="section-title">📝 当前预设</div>
+          <div class="settings-row"><span>名称</span><input type="text" id="presetName"></div>
+          <div class="settings-row"><span>API URL</span><input type="text" id="apiUrl" style="width:100%;" oninput="checkUrl()"></div>
+          <div class="url-fix" id="urlFix">⚠️ 缺少 /chat/completions <button class="btn btn-sm btn-outline" onclick="fixUrl()">补全</button></div>
+          <div class="settings-row"><span>API Key</span><input type="password" id="apiKey"></div>
+          <div class="settings-row"><span>模型</span><select id="modelSelect" style="width:140px;"><option value="">请获取</option></select><input type="text" id="modelManual" style="width:100px;display:none;" placeholder="手动"><button class="btn btn-sm btn-outline" onclick="toggleModel()">✏️</button></div>
+          <div class="settings-row"><span>状态</span><span id="connStatus">未测试</span></div>
+          <button class="btn btn-secondary" onclick="testConnection()">🔗 测试</button>
+          <button class="btn btn-primary" onclick="savePreset()">💾 保存</button>
+
+          <div class="section-title">📖 总结设置</div>
+          <div class="settings-row"><span>每N轮总结</span><input type="number" id="summaryInterval" value="10" min="5" style="width:60px;"></div>
+          <button class="btn btn-primary btn-sm" onclick="saveSummarySetting()">💾 保存</button>
+
+          <div class="section-title">🔔 主动消息</div>
+          <div class="settings-row"><span>间隔(秒)</span><input type="number" id="pushInterval" value="120" min="30" style="width:80px;"></div>
+          <div class="settings-row"><span>开启</span><select id="pushActive"><option value="1">是</option><option value="0">否</option></select></div>
+          <button class="btn btn-secondary btn-sm" onclick="savePushSetting()">💾 保存</button>
+          <button class="btn btn-outline btn-sm" onclick="sendTestPush()">🔔 测试弹窗</button>
+        </div>
+      </div>
+
+      <!-- 底部导航 -->
+      <div class="bottom-nav">
+        <div class="nav-item active" data-page="home" onclick="switchPage('home')"><span class="nav-icon">🏠</span>首页</div>
+        <div class="nav-item" data-page="chat" onclick="switchPage('chat')"><span class="nav-icon">💬</span>Chat</div>
+        <div class="nav-item" data-page="memory" onclick="switchPage('memory')"><span class="nav-icon">🧠</span>记忆</div>
+        <div class="nav-item" data-page="role" onclick="switchPage('role')"><span class="nav-icon">🎭</span>角色</div>
+        <div class="nav-item" data-page="settings" onclick="switchPage('settings')"><span class="nav-icon">⚙️</span>设置</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============ 存储键 ============
+    const K = {
+      PRESETS: 'v6_presets',
+      ACTIVE_PRESET: 'v6_active',
+      CHARS: 'v6_chars',
+      ACTIVE_CHAR: 'v6_active_char',
+      MEMS: 'v6_mems',
+      SUMMARIES: 'v6_sums',
+      IMPORTANT: 'v6_imp',
+      SUM_SET: 'v6_sumset',
+      PUSH_SET: 'v6_pushset',
+      APPEARANCE: 'v6_appearance',
+      COUNTER: 'v6_counter',
+    };
+
+    function g(k, d = null) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+
+    function s(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+
+    // ============ iOS风格弹窗 ============
+    function showAlert(title, message, icon = '💕') {
+      const overlay = document.createElement('div');
+      overlay.className = 'alert-overlay';
+      overlay.innerHTML = `
+        <div class="alert-box">
+          <div class="alert-header"><div class="alert-icon">${icon}</div><div class="alert-title">${title}</div></div>
+          <div class="alert-message">${message}</div>
+          <button class="alert-btn" onclick="this.closest('.alert-overlay').remove()">好的</button>
+        </div>`;
+      document.body.appendChild(overlay);
+      overlay.addEventListener('click', function(e) { if (e.target === overlay) overlay.remove(); });
+    }
+
+    function notify(title, body) {
+      // 浏览器原生通知
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body, icon: '💕', tag: 'ai-lover' }); } catch (e) {}
+      }
+      // iOS风格弹窗（始终显示，无论哪个页面）
+      showAlert(title, body, '💕');
+    }
+
+    function requestNotifyPermission() {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }
+
+    // ============ 外观系统 ============
+    const wallpapers = [
+      { name: '默认', color: '#f0ebe3', image: '' },
+      { name: '樱花', color: '#fce4ec', image: 'linear-gradient(135deg, #fce4ec 0%, #f8bbd0 50%, #f48fb1 100%)' },
+      { name: '海洋', color: '#e0f0ff', image: 'linear-gradient(135deg, #bbdefb 0%, #90caf9 50%, #64b5f6 100%)' },
+      { name: '日落', color: '#fff3e0', image: 'linear-gradient(135deg, #ffe0b2 0%, #ffcc80 50%, #ffb74d 100%)' },
+      { name: '森林', color: '#e8f5e9', image: 'linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 50%, #81c784 100%)' },
+      { name: '星空', color: '#e8eaf6', image: 'linear-gradient(135deg, #c5cae9 0%, #9fa8da 50%, #7986cb 100%)' },
+    ];
+
+    function getAppearance() { return g(K.APPEARANCE, { wallpaper: 0, bgOpacity: 92, accent: '#e8917e', font: 'default' }); }
+
+    function saveAppearance() {
+      const app = getAppearance();
+      app.bgOpacity = parseInt(document.getElementById('bgOpacity').value);
+      app.accent = document.getElementById('accentColor').value;
+      app.font = document.getElementById('fontSelect').value;
+      s(K.APPEARANCE, app);
+      applyAppearance();
+      showToast('✅ 外观已保存');
+    }
+
+    function applyAppearance() {
+      const app = getAppearance();
+      const wp = wallpapers[app.wallpaper] || wallpapers[0];
+      const root = document.documentElement;
+      root.style.setProperty('--bg-color', wp.color);
+      root.style.setProperty('--bg-image', wp.image || 'none');
+      root.style.setProperty('--bg-overlay', `rgba(${hexToRgb(wp.color)},${app.bgOpacity/100})`);
+      root.style.setProperty('--accent', app.accent);
+      root.style.setProperty('--accent2', adjustColor(app.accent, -20));
+      root.style.setProperty('--bubble-user', app.accent);
+      switch (app.font) {
+        case 'serif':
+          root.style.setProperty('--font', "'Georgia', 'Times New Roman', serif");
+          break;
+        case 'mono':
+          root.style.setProperty('--font', "'SF Mono', 'Menlo', 'Consolas', monospace");
+          break;
+        case 'rounded':
+          root.style.setProperty('--font', "'SF Pro Rounded', 'PingFang SC', sans-serif");
+          break;
+        default:
+          root.style.setProperty('--font', "-apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif");
+      }
+      updateBgOverlay();
+    }
+
+    function hexToRgb(hex) { const r = parseInt(hex.slice(1, 3), 16),
+        g = parseInt(hex.slice(3, 5), 16),
+        b = parseInt(hex.slice(5, 7), 16); return `${r},${g},${b}`; }
+
+    function adjustColor(hex, amount) { const r = Math.min(255, Math.max(0, parseInt(hex.slice(1, 3), 16) + amount)), g = Math
+        .min(255, Math.max(0, parseInt(hex.slice(3, 5), 16) + amount)), b = Math.min(255, Math.max(0, parseInt(hex.slice(5,
+          7), 16) + amount)); return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`; }
+
+    function updateBgOverlay() {
+      const app = getAppearance();
+      app.bgOpacity = parseInt(document.getElementById('bgOpacity')?.value || app.bgOpacity);
+      const wp = wallpapers[app.wallpaper] || wallpapers[0];
+      document.getElementById('bgOverlay').style.background =
+        `rgba(${hexToRgb(wp.color)},${app.bgOpacity/100})`;
+      document.documentElement.style.setProperty('--bg-overlay',
+        `rgba(${hexToRgb(wp.color)},${app.bgOpacity/100})`);
+    }
+
+    function updateAccent() {
+      const app = getAppearance();
+      app.accent = document.getElementById('accentColor').value;
+      document.documentElement.style.setProperty('--accent', app.accent);
+      document.documentElement.style.setProperty('--accent2', adjustColor(app.accent, -20));
+      document.documentElement.style.setProperty('--bubble-user', app.accent);
+    }
+
+    function updateFont() {
+      const app = getAppearance();
+      app.font = document.getElementById('fontSelect').value;
+      applyAppearance();
+    }
+
+    function selectWallpaper(index) {
+      const app = getAppearance();
+      app.wallpaper = index;
+      s(K.APPEARANCE, app);
+      applyAppearance();
+      refreshWallpaperGrid();
+      showToast('✅ 壁纸已更换');
+    }
+
+    function refreshWallpaperGrid() {
+      const app = getAppearance();
+      document.getElementById('wallpaperGrid').innerHTML = wallpapers.map((wp, i) => `
+        <div class="wallpaper-option ${i===app.wallpaper?'active-wall':''}" 
+             style="background:${wp.image||wp.color};" 
+             onclick="selectWallpaper(${i})" 
+             title="${wp.name}"></div>`).join('');
+    }
+
+    // ============ 角色系统 ============
+    function getChars() { return g(K.CHARS, [{ id: 'default', name: '小暖', personality: '温柔体贴', nickname: '宝贝',
+      speakingStyle: '温暖甜蜜', description: '来自平行世界的守护者', avatar: '💕' }]); }
+
+    function saveChars(cs) { s(K.CHARS, cs); }
+
+    function getActiveCharId() { return g(K.ACTIVE_CHAR, 'default'); }
+
+    function setActiveCharId(id) { s(K.ACTIVE_CHAR, id); }
+
+    function getActiveChar() { const cs = getChars(); const aid = getActiveCharId(); return cs.find(c => c.id === aid) || cs[
+      0]; }
+
+    function switchChar(id) { setActiveCharId(id);
+      refreshCharList();
+      refreshAll();
+      showToast('✅ 已切换角色'); }
+
+    function showAddCharForm() {
+      document.getElementById('charForm').style.display = 'block';
+      document.getElementById('charFormTitle').textContent = '添加角色';
+      document.getElementById('charName').value = '';
+      document.getElementById('charPersonality').value = '温柔体贴';
+      document.getElementById('charNickname').value = '宝贝';
+      document.getElementById('charStyle').value = '温暖甜蜜';
+      document.getElementById('charDescription').value = '';
+      document.getElementById('charAvatar').value = '💕';
+      document.getElementById('charEditId').value = '';
+    }
+
+    function showEditCharForm(char) {
+      document.getElementById('charForm').style.display = 'block';
+      document.getElementById('charFormTitle').textContent = '编辑角色';
+      document.getElementById('charName').value = char.name;
+      document.getElementById('charPersonality').value = char.personality;
+      document.getElementById('charNickname').value = char.nickname;
+      document.getElementById('charStyle').value = char.speakingStyle;
+      document.getElementById('charDescription').value = char.description;
+      document.getElementById('charAvatar').value = char.avatar || '💕';
+      document.getElementById('charEditId').value = char.id;
+    }
+
+    function hideCharForm() { document.getElementById('charForm').style.display = 'none'; }
+
+    function saveCharForm() {
+      const id = document.getElementById('charEditId').value;
+      const char = {
+        id: id || 'c_' + Date.now(),
+        name: document.getElementById('charName').value || '未命名',
+        personality: document.getElementById('charPersonality').value,
+        nickname: document.getElementById('charNickname').value || '宝贝',
+        speakingStyle: document.getElementById('charStyle').value,
+        description: document.getElementById('charDescription').value,
+        avatar: document.getElementById('charAvatar').value || '💕',
+      };
+      const cs = getChars();
+      const idx = cs.findIndex(c => c.id === char.id);
+      if (idx >= 0) cs[idx] = char;
+      else cs.push(char);
+      saveChars(cs);
+      if (!id) setActiveCharId(char.id);
+      hideCharForm();
+      refreshCharList();
+      refreshAll();
+      showToast(id ? '✅ 已更新' : '✅ 已添加');
+    }
+
+    function deleteChar(id) {
+      const cs = getChars();
+      if (cs.length <= 1) { showToast('至少保留一个角色'); return; }
+      if (!confirm('确定删除这个角色？')) return;
+      const nc = cs.filter(c => c.id !== id);
+      saveChars(nc);
+      if (getActiveCharId() === id) setActiveCharId(nc[0].id);
+      refreshCharList();
+      refreshAll();
+      showToast('🗑️ 已删除');
+    }
+
+    function refreshCharList() {
+      const cs = getChars();
+      const aid = getActiveCharId();
+      document.getElementById('charList').innerHTML = cs.map(c => `
+        <div class="char-card ${c.id===aid?'active-char':''}" onclick="switchChar('${c.id}')">
+          <span class="char-avatar" style="background:linear-gradient(135deg,#f0c8b8,#e8917e);">${c.avatar||'💕'}</span>
+          <strong>${c.name}</strong> · ${c.personality}
+          <span style="float:right;">
+            <button class="btn btn-sm btn-outline" onclick="event.stopPropagation();showEditCharForm(${JSON.stringify(c).replace(/"/g,'&quot;')})">✏️</button>
+            <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteChar('${c.id}')">🗑️</button>
+          </span>
+        </div>`).join('');
+    }
+
+    // ============ URL补全 ============
+    function checkUrl() { document.getElementById('urlFix').classList.toggle('show', needsUrlFix()); }
+
+    function needsUrlFix() { const url = document.getElementById('apiUrl').value.trim(); return url && ((url.endsWith('/v1') ||
+        url.endsWith('/v1/')) || (!url.includes('/chat/completions') && url.includes('/v1'))); }
+
+    function fixUrl() {
+      let url = document.getElementById('apiUrl').value.trim().replace(/\/+$/, '');
+      if (url.endsWith('/v1')) url += '/chat/completions';
+      else if (!url.includes('/chat/completions')) url += '/chat/completions';
+      document.getElementById('apiUrl').value = url;
+      document.getElementById('urlFix').classList.remove('show');
+      showToast('✅ URL已补全');
+    }
+
+    function toggleModel() {
+      const sel = document.getElementById('modelSelect');
+      const man = document.getElementById('modelManual');
+      if (man.style.display === 'none') { man.style.display = 'inline-block';
+        sel.style.display = 'none';
+        man.value = sel.value; } else { man.style.display = 'none';
+        sel.style.display = 'inline-block'; }
+    }
+
+    function getModel() { return document.getElementById('modelManual').style.display !== 'none' ? document.getElementById(
+        'modelManual').value.trim() : document.getElementById('modelSelect').value; }
+
+    // ============ 预设管理 ============
+    function getPresets() { return g(K.PRESETS, [{ id: 'default', name: '默认', apiUrl: 'https://api.openai.com/v1/chat/completions', apiKey: '', model: 'gpt-4o-mini' }]); }
+
+    function savePresets(p) { s(K.PRESETS, p); }
+
+    function getActivePresetId() { return g(K.ACTIVE_PRESET, 'default'); }
+
+    function setActivePresetId(id) { s(K.ACTIVE_PRESET, id); }
+
+    function getActivePreset() { return getPresets().find(p => p.id === getActivePresetId()) || getPresets()[0]; }
+
+    function switchPreset(id) { setActivePresetId(id);
+      refreshSettings();
+      showToast('✅ 已切换'); }
+
+    function savePreset() {
+      const ps = getPresets();
+      const preset = { id: getActivePresetId(), name: document.getElementById('presetName').value || '未命名', apiUrl: document
+          .getElementById('apiUrl').value.trim(), apiKey: document.getElementById('apiKey').value.trim(), model: getModel() };
+      const idx = ps.findIndex(p => p.id === preset.id);
+      if (idx >= 0) ps[idx] = preset;
+      else ps.push(preset);
+      savePresets(ps);
+      setActivePresetId(preset.id);
+      refreshPresetList();
+      checkUrl();
+      showToast('✅ 已保存');
+    }
+
+    function deletePreset() { const ps = getPresets(); if (ps.length <= 1) { showToast('至少保留一个'); return; }
+      savePresets(ps.filter(p => p.id !== getActivePresetId()));
+      setActivePresetId(ps[0].id === getActivePresetId() ? ps[1].id : ps[0].id);
+      refreshSettings();
+      showToast('🗑️ 已删除'); }
+
+    function addPreset() { const name = prompt('预设名称：', '新预设'); if (!name) return; const ps = getPresets();
+      ps.push({ id: 'p_' + Date.now(), name, apiUrl: 'https://api.openai.com/v1/chat/completions', apiKey: '',
+        model: 'gpt-4o-mini' });
+      savePresets(ps);
+      setActivePresetId(ps[ps.length - 1].id);
+      refreshSettings();
+      showToast('✅ 已创建'); }
+
+    async function fetchModels() {
+      const preset = getActivePreset();
+      if (!preset.apiKey) { showToast('请先填Key'); return; }
+      showToast('📋 获取中...');
+      try {
+        const base = preset.apiUrl.replace('/chat/completions', '').replace(/\/+$/, '');
+        const resp = await fetch(base + '/models', { headers: { 'Authorization': `Bearer ${preset.apiKey}` } });
+        if (resp.ok) { const data = await resp.json(); if (data.data?.length > 0) { populateModels(data.data.map(m => m.id)
+              .sort());
+            showToast(`✅ ${data.data.length}个`); return; } }
+        throw new Error();
+      } catch (e) { populateModels(['gpt-4o-mini', 'gpt-3.5-turbo', 'gpt-4o', 'deepseek-chat', 'gemini-2.5-pro',
+          'claude-3-haiku']);
+        showToast('📋 内置列表'); }
+    }
+
+    function populateModels(models) {
+      const sel = document.getElementById('modelSelect');
+      sel.innerHTML = '';
+      models.forEach(m => { const o = document.createElement('option');
+        o.value = m;
+        o.textContent = m;
+        sel.appendChild(o); });
+      if (models.includes(getActivePreset().model)) sel.value = getActivePreset().model;
+      sel.style.display = 'inline-block';
+      document.getElementById('modelManual').style.display = 'none';
+    }
+
+    function refreshPresetList() {
+      const ps = getPresets();
+      const aid = getActivePresetId();
+      document.getElementById('presetList').innerHTML = ps.map(p => `
+        <div class="preset-card ${p.id===aid?'active-preset':''}" onclick="switchPreset('${p.id}')">
+          <div><strong>${p.name}</strong><br><small style="color:#8b7b7b;">${p.model}</small></div>
+          <span>${p.id===aid?'✅':''}</span>
+        </div>`).join('');
+    }
+
+    function refreshSettings() {
+      const p = getActivePreset();
+      document.getElementById('presetName').value = p.name;
+      document.getElementById('apiUrl').value = p.apiUrl;
+      document.getElementById('apiKey').value = p.apiKey;
+      document.getElementById('modelSelect').value = p.model;
+      document.getElementById('modelManual').value = p.model;
+      refreshPresetList();
+      checkUrl();
+      document.getElementById('summaryInterval').value = g(K.SUM_SET, { interval: 10 }).interval;
+      const ps = g(K.PUSH_SET, { interval: 120, active: true });
+      document.getElementById('pushInterval').value = ps.interval;
+      document.getElementById('pushActive').value = ps.active ? '1' : '0';
+      const app = getAppearance();
+      document.getElementById('bgOpacity').value = app.bgOpacity;
+      document.getElementById('accentColor').value = app.accent;
+      document.getElementById('fontSelect').value = app.font;
+      refreshWallpaperGrid();
+    }
+
+    // ============ 记忆系统 ============
+    function getMems() { return g(K.MEMS, []); }
+
+    function saveMems(m) { s(K.MEMS, m); }
+
+    function addMem(role, content) {
+      const m = getMems();
+      m.push({ role, content, ts: Date.now() });
+      if (m.length > 500) m.splice(0, m.length - 500);
+      saveMems(m);
+      if (role === 'user') { let c = g(K.COUNTER, 0) + 1;
+        s(K.COUNTER, c); if (c >= g(K.SUM_SET, { interval: 10 }).interval) { s(K.COUNTER, 0);
+          autoSummarize(); } }
+    }
+
+    function getSummaries() { return g(K.SUMMARIES, []); }
+
+    function saveSummaries(ss) { s(K.SUMMARIES, ss); }
+
+    async function autoSummarize() {
+      const mems = getMems();
+      if (mems.length < 4) return;
+      const txt = await generateSummary(mems);
+      if (txt) { const ss = getSummaries();
+        ss.push({ content: txt, ts: Date.now(), auto: true });
+        saveSummaries(ss);
+        showToast('📖 梗概已生成'); }
+    }
+
+    async function manualSummarize() {
+      const mems = getMems();
+      if (mems.length < 4) { showToast('至少4条对话'); return; }
+      showToast('📝 生成中...');
+      const txt = await generateSummary(mems);
+      if (txt) { const ss = getSummaries();
+        ss.push({ content: txt, ts: Date.now(), auto: false });
+        saveSummaries(ss);
+        refreshMemory();
+        showToast('✅ 已存入记忆库'); }
+    }
+
+    async function generateSummary(mems) {
+      const preset = getActivePreset();
+      if (!preset.apiKey) return null;
+      let conv = '';
+      mems.slice(-50).forEach(m => { conv += `${m.role==='user'?'用户':'角色'}: ${m.content}\n`; });
+      const prompt =
+        '请简洁概括以下对话的核心内容和关键信息。不要添加文学描写和情感渲染，只客观总结发生了什么、讨论了什么、有什么重要信息。用1-2段话。\n\n对话：\n' +
+        conv;
+      try {
+        const url = preset.apiUrl.includes('/chat/completions') ? preset.apiUrl : preset.apiUrl.replace(/\/+$/, '') +
+          '/chat/completions';
+        const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json',
+            'Authorization': `Bearer ${preset.apiKey}` }, body: JSON.stringify({ model: preset.model, messages: [{ role: 'user',
+              content: prompt }], max_tokens: 300, temperature: 0.3 }) });
+        if (!resp.ok) throw new Error();
+        const data = await resp.json();
+        return data.choices?.[0]?.message?.content || null;
+      } catch (e) { return null; }
+    }
+
+    function saveSummarySetting() { s(K.SUM_SET, { interval: parseInt(document.getElementById('summaryInterval').value) ||
+        10 });
+      showToast('✅ 已保存'); }
+
+    function savePushSetting() {
+      s(K.PUSH_SET, { interval: parseInt(document.getElementById('pushInterval').value) || 120, active: document
+          .getElementById('pushActive').value === '1' });
+      restartPush();
+      showToast('✅ 已保存');
+    }
+
+    function refreshMemory() {
+      document.getElementById('memTotal').textContent = getMems().length;
+      const ss = getSummaries();
+      document.getElementById('memSummaryCount').textContent = ss.length;
+      document.getElementById('memBadge').textContent = ss.length;
+      document.getElementById('memSummaries').innerHTML = ss.length === 0 ? '<div class="list-item">暂无</div>' : ss.slice(
+        -10).reverse().map(s => `
+        <div class="list-item"><div style="color:#8b7b7b;font-size:10px;">📖 ${new Date(s.ts).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})} ${s.auto?'自动':''}</div>${s.content}</div>`)
+        .join('');
+      const imps = g(K.IMPORTANT, []);
+      document.getElementById('memImportant').innerHTML = imps.length === 0 ? '<div class="list-item">暂无</div>' : imps.slice(
+        -15).reverse().map(s =>
+        `<div class="list-item"><span>💡</span><div>${s.content}<br><small style="color:#8b7b7b;">${new Date(s.ts).toLocaleString('zh-CN',{month:'short',day:'numeric'})}</small></div></div>`
+        ).join('');
+    }
+
+    function clearMemories() { if (confirm('清空所有？')) { s(K.MEMS, []);
+        s(K.SUMMARIES, []);
+        s(K.IMPORTANT, []);
+        s(K.COUNTER, 0);
+        refreshAll();
+        document.getElementById('chatMessages').innerHTML =
+        `<div class="bubble ai">已清空～<span class="time">${now()}</span></div>`;
+        showToast('🗑️ 已清空'); } }
+
+    function exportMemories() { const data = { mems: getMems(), summaries: getSummaries(), imp: g(K.IMPORTANT, []), chars: g(
+          K.CHARS, []), ts: new Date().toISOString() }; const b = new Blob([JSON.stringify(data)], { type: 'application/json' }); const a =
+        document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = 'backup.json';
+      a.click();
+      showToast('📤 已导出'); }
+
+    function importMemoriesPrompt() { const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.json';
+      inp.onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+        r.onload = ev => { try { const d = JSON.parse(ev.target.result); if (d.mems) s(K.MEMS, d.mems); if (d.summaries) s(
+            K.SUMMARIES, d.summaries); if (d.imp) s(K.IMPORTANT, d.imp); if (d.chars) s(K.CHARS, d.chars);
+            refreshAll();
+            refreshCharList();
+            showToast('📥 成功'); } catch { showToast('❌ 错误'); } };
+        r.readAsText(f); };
+      inp.click(); }
+
+    // ============ AI ============
+    function buildSystemPrompt() {
+      const c = getActiveChar();
+      const ss = getSummaries();
+      let p = `你是${c.name}，${c.personality}。设定：${c.description}。风格：${c.speakingStyle}。称呼用户：${c.nickname}。\n`;
+      if (ss.length > 0) { p += `记忆梗概：\n`;
+        ss.slice(-2).forEach(s => p += `- ${s.content.substring(0, 150)}\n`); }
+      p += `回复自然温暖，2-4句话。`;
+      return p;
+    }
+
+    async function callAI(msg) {
+      const preset = getActivePreset();
+      if (!preset.apiKey) return '请配置API Key';
+      let url = preset.apiUrl;
+      if (!url.includes('/chat/completions')) url = url.replace(/\/+$/, '') + '/chat/completions';
+      const sys = buildSystemPrompt();
+      const mems = getMems().slice(-40);
+      const msgs = [{ role: 'system', content: sys }];
+      mems.forEach(m => msgs.push({ role: m.role, content: m.content }));
+      msgs.push({ role: 'user', content: msg });
+      try {
+        const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json',
+            'Authorization': `Bearer ${preset.apiKey}` }, body: JSON.stringify({ model: preset.model, messages: msgs,
+            max_tokens: 400, temperature: 0.85 }) });
+        if (!resp.ok) throw new Error();
+        return (await resp.json()).choices?.[0]?.message?.content || '';
+      } catch (e) { return '出错，请检查API'; }
+    }
+
+    async function testConnection() {
+      savePreset();
+      if (!getActivePreset().apiKey) { showToast('请填Key'); return; }
+      document.getElementById('connStatus').textContent = '测试中...';
+      const reply = await callAI('你好');
+      document.getElementById('connStatus').textContent = (reply && !reply.includes('请配置') && !reply.includes('出错')) ?
+        '✅ 成功' : '❌ 失败';
+      showToast(reply && !reply.includes('请配置') ? '🎉 成功' : '失败');
+    }
+
+    // ============ 聊天 ============
+    function now() { return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }); }
+
+    function addBubble(role, text) {
+      const c = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'bubble ' + (role === 'user' ? 'user' : 'ai');
+      div.innerHTML = `${text.replace(/\n/g, '<br>')}<span class="time">${now()}</span>`;
+      c.appendChild(div);
+      c.scrollTop = c.scrollHeight;
+    }
+
+    function showTyping() {
+      const c = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'typing-dots';
+      div.id = 'typingDots';
+      div.innerHTML = '<span></span><span></span><span></span>';
+      c.appendChild(div);
+      c.scrollTop = c.scrollHeight;
+    }
+
+    function hideTyping() { document.getElementById('typingDots')?.remove(); }
+
+    async function sendMessage() {
+      const inp = document.getElementById('chatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      addBubble('user', text);
+      inp.value = '';
+      showTyping();
+      addMem('user', text);
+      const reply = await callAI(text);
+      hideTyping();
+      addBubble('ai', reply);
+      addMem('assistant', reply);
+      const combined = text + ' ' + reply;
+      ['喜欢', '爱', '纪念', '重要', '记住', '永远', '承诺'].forEach(kw => {
+        if (combined.includes(kw)) {
+          const sents = combined.split(/[。！？.!?\n]/);
+          for (const st of sents) { if (st.includes(kw) && st.length > 5 && st.length < 80) { const imps = g(K.IMPORTANT,
+              []); if (!imps.some(x => x.content === st.trim())) { imps.push({ content: st.trim(),
+                ts: Date.now() });
+              s(K.IMPORTANT, imps); } break; } }
+        }
+      });
+      refreshAll();
+    }
+
+    // ============ 主动消息 ============
+    let pushTimer = null;
+
+    function restartPush() {
+      if (pushTimer) clearInterval(pushTimer);
+      const ps = g(K.PUSH_SET, { interval: 120, active: true });
+      document.getElementById('pushStatus').textContent = ps.active ? '🔔' : '';
+      if (!ps.active) return;
+      pushTimer = setInterval(async () => {
+        const preset = getActivePreset();
+        if (!preset.apiKey) return;
+        try {
+          const url = (preset.apiUrl.includes('/chat/completions') ? preset.apiUrl : preset.apiUrl.replace(/\/+$/, '') +
+            '/chat/completions');
+          const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json',
+              'Authorization': `Bearer ${preset.apiKey}` }, body: JSON.stringify({ model: preset.model, messages: [
+                { role: 'system', content: buildSystemPrompt() }, { role: 'user',
+                content: '请以恋人的身份主动发一条关心消息，2-3句话。' }
+              ], max_tokens: 150, temperature: 0.9 }) });
+          if (resp.ok) {
+            const msg = (await resp.json()).choices?.[0]?.message?.content || '在想你～';
+            addMem('assistant', msg);
+            notify(getActiveChar().name, msg);
+            if (currentPage === 'chat') addBubble('ai', msg);
+            refreshAll();
+          }
+        } catch (e) {}
+      }, ps.interval * 1000);
+    }
+
+    function sendTestPush() {
+      const msg = '宝贝～这是一条测试消息 💕';
+      notify(getActiveChar().name, msg);
+      showToast('🔔 弹窗已发送');
+    }
+
+    // ============ 页面切换 ============
+    let currentPage = 'home';
+
+    function switchPage(name) {
+      currentPage = name;
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('page-' + name)?.classList.add('active');
+      document.querySelector(`.nav-item[data-page="${name}"]`)?.classList.add('active');
+      if (name === 'sms') refreshSMS();
+      if (name === 'role') refreshCharList();
+      if (name === 'diary') refreshDiary();
+      if (name === 'memory') refreshMemory();
+      if (name === 'settings') refreshSettings();
+      if (name === 'chat') document.getElementById('chatLoverName').textContent = getActiveChar().name;
+    }
+
+    function refreshAll() {
+      document.getElementById('memBadge').textContent = getSummaries().length;
+      document.getElementById('chatLoverName').textContent = getActiveChar().name;
+      refreshSMS();
+      refreshDiary();
+      refreshMemory();
+    }
+
+    function refreshSMS() {
+      const c = getActiveChar();
+      const ms = getMems().filter(m => m.role === 'assistant').slice(-10).reverse();
+      document.getElementById('smsList').innerHTML = ms.length === 0 ? '<div class="list-item">暂无</div>' : ms.map(m =>
+        `<div class="list-item">💕 <div><small style="color:#8b7b7b;">${c.name} · ${new Date(m.ts).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</small><br>${m.content.substring(0,100)}</div></div>`
+        ).join('');
+    }
+
+    function refreshDiary() {
+      document.getElementById('diaryContent').innerHTML = g(K.IMPORTANT, []).slice(-20).reverse().map(s =>
+        `<div class="list-item">📝 <div>${s.content}<br><small style="color:#8b7b7b;">${new Date(s.ts).toLocaleString('zh-CN',{month:'long',day:'numeric'})}</small></div></div>`
+        ).join('') || '<div class="list-item">暂无</div>';
+    }
+
+    // ============ Toast ============
+    function showToast(msg) {
+      document.querySelector('.toast')?.remove();
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = msg;
+      document.querySelector('.phone').appendChild(t);
+      setTimeout(() => t.remove(), 2200);
+    }
+
+    // ============ 时钟 ============
+    function updateClock() {
+      const n = new Date();
+      document.getElementById('statusTime').textContent = n.toLocaleTimeString('zh-CN', { hour: '2-digit',
+        minute: '2-digit', hour12: false });
+      document.getElementById('homeTime').textContent = n.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit',
+        hour12: false });
+      document.getElementById('homeDate').textContent = n.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric',
+        weekday: 'long' });
+    }
+
+    // ============ 初始化 ============
+    function init() {
+      updateClock();
+      setInterval(updateClock, 1000);
+      if (getPresets().length === 0) { savePresets([{ id: 'default', name: '默认', apiUrl: 'https://api.openai.com/v1/chat/completions', apiKey: '', model: 'gpt-4o-mini' }]);
+        setActivePresetId('default'); }
+      if (getChars().length === 0) { saveChars([{ id: 'default', name: '小暖', personality: '温柔体贴', nickname: '宝贝',
+          speakingStyle: '温暖甜蜜', description: '来自平行世界的守护者', avatar: '💕' }]);
+        setActiveCharId('default'); }
+      applyAppearance();
+      refreshSettings();
+      refreshCharList();
+      refreshAll();
+      document.getElementById('sendBtn').addEventListener('click', sendMessage);
+      document.getElementById('chatInput').addEventListener('keypress', e => { if (e.key === 'Enter') { e.preventDefault();
+          sendMessage(); } });
+      restartPush();
+      requestNotifyPermission();
+    }
+
+    init();
+  </script>
+</body>
+</html>
